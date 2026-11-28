@@ -11,8 +11,9 @@
 <body>
   <a class="skip-link" href="#view">跳到主要内容</a>
   <div class="demo-notice" role="note">
-    <strong>课程作业 · 非官方网站</strong>
-    <span>不收集账号、密码或个人信息，所有考试与成绩数据均为虚构</span>
+    <button type="button" data-action="demo-message" data-message="课程演示未提供真实客服联系方式。">联系我们</button>
+    <strong>课程演示 · 非官方网站</strong>
+    <button type="button" data-action="demo-message" data-message="课程演示暂未提供英文版本。">English Version</button>
   </div>
 
   <header class="site-header">
@@ -33,10 +34,11 @@
     <div class="shell nav-row">
       <button type="button" data-page="home">首页</button>
       <button type="button" data-page="account" data-auth-nav hidden>我的主页</button>
-      <button type="button" data-page="guide">报名指南</button>
-      <button type="button" data-page="exams">考试安排</button>
-      <button type="button" data-page="results">成绩查询</button>
-      <button type="button" data-page="news">通知公告</button>
+      <button type="button" data-page="guide">关于考试</button>
+      <button type="button" data-page="exams">报名</button>
+      <button type="button" data-page="news">备考指南</button>
+      <button type="button" data-action="demo-message" data-message="考试当天说明仅用于课程演示。">考试当天</button>
+      <button type="button" data-page="results">考后服务</button>
       <button type="button" data-page="help">常见问题</button>
       <button type="button" data-action="demo-message" data-message="课程演示未提供真实考试文件下载。">文档下载</button>
     </div>

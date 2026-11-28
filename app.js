@@ -305,7 +305,7 @@ function signedOutPrompt(target) {
 
 function resultsPage() {
   if (!signedIn) return signedOutPrompt('results');
-  return `<div class="page-shell shell">${candidateSummary('results')}<section class="results-wrap"><h1>查看成绩</h1>${safeCallout()}${scores.map(resultCard).join('')}</section></div>`;
+  return `<div class="page-shell shell">${candidateSummary('results')}<section class="results-wrap"><h1>查看成绩</h1>${scores.map(resultCard).join('')}</section></div>`;
 }
 
 function accountPage() {
