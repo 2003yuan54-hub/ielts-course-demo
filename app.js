@@ -485,7 +485,7 @@ function homePage() {
         <div class="hero-actions"><button class="primary" data-page="guide">了解报名流程</button> <button class="outline" data-page="exams">查看考试安排</button></div>
       </div></div>
     </section>
-    <div class="promo-strip">完成演示报名，即可体验账户中心与虚构成绩查询 <button data-action="login">进入演示账户</button></div>
+    <div class="promo-strip"><span>完成演示报名，即可体验账户中心与虚构成绩查询</span> <button data-action="login">进入演示账户</button></div>
     <div class="shell home-body">
       <section class="process-panel">
         <h2 class="section-title">语言考试报名流程</h2>
