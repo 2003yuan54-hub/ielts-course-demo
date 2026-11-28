@@ -52,7 +52,7 @@ function elementPath(root, element) {
 }
 
 function copyCandidates(root) {
-  const selector = 'h1,h2,h3,h4,p,li,summary,button,label,small,strong,b,dt,dd,span,.score-table div,.footer-bottom';
+  const selector = 'h1,h2,h3,h4,p,li,summary,button,label,small,strong,b,em,dt,dd,span,.score-table div,.footer-bottom';
   return Array.from(root.querySelectorAll(selector)).filter(element => {
     if (Array.from(element.children).some(child => child.tagName !== 'BR')) return false;
     if (!element.textContent.trim()) return false;
@@ -117,7 +117,6 @@ function createEditorToolbar() {
 }
 
 function applyEditableCopy(page) {
-  bindCopyRoot(document.querySelector('.demo-notice'), 'global:notice');
   bindCopyRoot(document.querySelector('.site-header'), 'global:header');
   bindCopyRoot(document.querySelector('.main-nav'), 'global:navigation');
   bindCopyRoot(document.querySelector('.site-footer'), 'global:footer');
@@ -241,12 +240,13 @@ function examsPage() {
   return pageShell('考试安排', '选择城市、考试类型和日期，体验模拟报名', body);
 }
 
-function candidateSummary() {
+function candidateSummary(section = 'results') {
+  const onAccount = section === 'account';
   return `<section class="account-summary">
-    <div class="candidate-main"><h1>语言考试服务网站 <small>· 课程演示</small></h1><div class="candidate-grid">
-      <div><small>演示 ID</small><strong>DEMO-001</strong></div><div><small>姓名（中文）</small><strong>示例考生</strong></div><div><small>姓名（英文）</small><strong>DEMO USER</strong></div>
+    <div class="candidate-main"><h1>语言考试服务网站 <small>· 课程演示</small></h1><div class="candidate-grid${onAccount ? ' account-candidate-grid' : ''}">
+      <div><small>演示 ID</small><strong>DEMO-001</strong></div><div><small>姓名（中文）</small><strong>示例考生</strong></div><div><small>姓名（英文）</small><strong>DEMO USER</strong></div>${onAccount ? '<div><small>账户余额</small><strong class="account-balance">¥0.00 <button data-action="demo-message" data-message="课程演示不提供真实充值。">充值</button></strong></div>' : ''}
     </div></div>
-    <aside class="account-side"><button data-page="account">⌂ 我的主页</button><button data-page="results">▣ 成绩信息</button><button data-action="logout">⏻ 退出登录</button></aside>
+    <aside class="account-side">${onAccount ? '<button data-action="demo-message" data-message="个人信息均为虚构演示数据。">● 个人信息</button><button data-action="demo-message" data-message="财务信息为虚构演示，不连接支付系统。">▣ 财务信息</button>' : '<button data-page="account">⌂ 我的主页</button><button data-page="results">▣ 成绩信息</button>'}<button data-action="logout">⏻ 退出登录</button></aside>
   </section>`;
 }
 
@@ -282,19 +282,32 @@ function signedOutPrompt(target) {
 
 function resultsPage() {
   if (!signedIn) return signedOutPrompt('results');
-  return `<div class="page-shell shell">${candidateSummary()}<section class="results-wrap"><h1>查看成绩</h1>${safeCallout()}${scores.map(resultCard).join('')}</section></div>`;
+  return `<div class="page-shell shell">${candidateSummary('results')}<section class="results-wrap"><h1>查看成绩</h1>${safeCallout()}${scores.map(resultCard).join('')}</section></div>`;
 }
 
 function accountPage() {
   if (!signedIn) return signedOutPrompt('account');
-  const bookingMarkup = bookings.length ? bookings.map(id => {
-    const x = exams.find(exam => exam.id === id);
-    return `<article class="booking-item"><header><h3>${x.center}</h3><span class="tag open">演示报名已提交</span></header><p>${x.date} · ${x.time} · ${x.type} · ${x.mode}</p><button class="danger" data-action="cancel-booking" data-id="${x.id}">取消演示报名</button></article>`;
-  }).join('') : '<p>尚无演示报名记录。<button class="primary" data-page="exams">选择考试场次</button></p>';
-  return `<div class="page-shell shell">${candidateSummary()}${safeCallout()}<div class="account-dashboard">
-    <section class="panel"><div class="panel-title">我的报名</div><div class="panel-body">${bookingMarkup}</div></section>
-    <section class="panel"><div class="panel-title">账户概览</div><div class="panel-body"><div class="stat-row"><div class="stat"><strong>${bookings.length}</strong>报名记录</div><div class="stat"><strong>2</strong>成绩记录</div><div class="stat"><strong>0</strong>待办事项</div></div><p><button class="secondary" data-page="results">查看虚构成绩</button></p></div></section>
-  </div></div>`;
+  return `<div class="page-shell shell account-home">${candidateSummary('account')}
+    <section class="account-notices">
+      <h2><span aria-hidden="true">◖</span> 重要通知</h2>
+      <article class="notice-row"><div><h3>♧ 考生入场须知</h3><p>查看虚构考点的入场时间、证件与考试用品说明。</p></div><button data-action="demo-message" data-message="这是课程演示入场须知，不代表真实考试要求。">查看详情</button></article>
+      <article class="notice-row"><div><h3>⊕ 您的账户余额</h3><p>您的演示账户余额为 <em>0</em>，课程演示不会产生真实充值或扣款。</p></div><button data-action="demo-message" data-message="课程演示不提供真实充值。">充值</button></article>
+      <article class="notice-row"><div><h3>▦ 报考信息</h3><p>您有 <em>${scores.length}</em> 场已结束的虚构考试，另有 <em>${bookings.length}</em> 场演示报名。</p></div><button data-page="results">查看详情</button></article>
+      <article class="notice-row"><div><h3>☑ 信息使用选择</h3><p>本站不收集市场推广授权或真实联系方式，所有选项仅展示界面流程。</p></div><button data-action="demo-message" data-message="演示站点不会收集或提交任何授权信息。">填写/查看</button></article>
+      <article class="notice-row"><div><h3>▧ 备考资源</h3><p>浏览课程演示中的备考计划、考试说明与常见问题。</p></div><button data-page="guide">进入备考页面</button></article>
+    </section>
+
+    <section class="account-exam-grid" aria-label="考试报名入口">
+      <article class="account-exam-card"><h2>学术类语言考试</h2><div class="account-card-links"><span>● 考试介绍</span><span>● 考点查询</span><span>● 备考指南</span><span>● 考试当天</span></div><button class="seat-link" data-page="exams">⌕ 考位查询</button><button class="card-cta" data-page="exams">机考报名</button></article>
+      <article class="account-exam-card"><h2>签证及移民类<br>语言考试</h2><div class="account-card-links"><span>● 考试介绍</span><span>● 考点查询</span><span>● 备考指南</span><span>● 考试当天</span></div><button class="seat-link" data-page="exams">⌕ 考位查询</button><button class="card-cta" data-page="exams">机考报名</button></article>
+      <article class="account-exam-card"><h2>生活技能类<br>语言考试</h2><div class="account-card-links"><span>● 考试介绍</span><span>● 考点查询</span><span>● 备考指南</span><span>● 考试当天</span></div><button class="seat-link" data-page="exams">⌕ 考位查询</button><button class="card-cta teal" data-page="exams">报名</button></article>
+    </section>
+
+    <section class="account-service-grid">
+      <article class="service-card"><h2>考前服务</h2><div class="service-items"><button data-page="exams"><span>▣</span>查看演示报名</button><button data-action="demo-message" data-message="课程演示不提供代金券绑定。"><span>¥</span>绑定代金券</button><button data-page="guide"><span>♜</span>备考冲刺</button></div></article>
+      <article class="service-card"><h2>考后服务</h2><div class="service-items two"><button data-page="results"><span>TRF</span>查看成绩</button><button data-action="demo-message" data-message="课程演示不会寄送真实成绩单。"><span>✉</span>成绩单寄送</button></div></article>
+    </section>
+  </div>`;
 }
 
 function newsPage() {
@@ -320,12 +333,13 @@ function currentPage() {
 
 function render(page = currentPage()) {
   view.innerHTML = pages[page]();
+  document.querySelectorAll('[data-auth-nav]').forEach(button => { button.hidden = !signedIn; });
   applyEditableCopy(page);
   document.querySelectorAll('.nav-row [data-page]').forEach(button => button.classList.toggle('active', button.dataset.page === page));
   nav.classList.remove('open');
   menuButton.setAttribute('aria-expanded', 'false');
-  applyEditableCopy(page);
-  document.title = `${page === 'home' ? '语言考试服务中心' : document.querySelector('.page-heading h1, .results-wrap h1')?.textContent || '课程演示'}｜课程演示`;
+  const pageTitles = { home: '语言考试服务中心', guide: '报名指南', exams: '考试安排', results: '查看成绩', account: '我的主页', news: '通知公告', help: '常见问题' };
+  document.title = `${pageTitles[page] || '课程演示'}｜课程演示`;
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -421,6 +435,7 @@ document.addEventListener('click', event => {
     notify('已退出演示账户');
   }
   if (action === 'filter-exams') filterExams();
+  if (action === 'demo-message') notify(actionButton.dataset.message || '此功能仅用于课程演示');
   if (action === 'book') {
     if (!signedIn) {
       openLogin();
