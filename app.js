@@ -5,12 +5,15 @@ const nav = document.querySelector('#main-nav');
 const menuButton = document.querySelector('.menu-button');
 const editorMode = new URLSearchParams(location.search).get('edit') === '1';
 const contentStorageKey = 'course-demo-content-v1';
+const imageStorageKey = 'course-demo-images-v1';
 const resultLayoutMigrationKey = 'course-demo-result-layout-v2';
 
 let signedIn = sessionStorage.getItem('course-demo-session') === 'active';
 let bookings = JSON.parse(localStorage.getItem('course-demo-bookings') || '[]');
 let contentOverrides = JSON.parse(localStorage.getItem(contentStorageKey) || '{}');
+let imageOverrides = JSON.parse(localStorage.getItem(imageStorageKey) || '[]');
 let recoveredCopyCount = 0;
+let selectedImageAnchorKey = '';
 
 const initialEditorPage = location.hash.replace('#/', '');
 if (editorMode && (initialEditorPage === 'account' || initialEditorPage === 'results')) {
@@ -148,6 +151,175 @@ function migrateLegacyResultLayout() {
   return Object.keys(migrated).length;
 }
 
+function saveImages(message = '') {
+  try {
+    localStorage.setItem(imageStorageKey, JSON.stringify(imageOverrides));
+    const status = document.querySelector('#copy-editor-status');
+    if (status) status.textContent = '图片已保存';
+    if (message) notify(message);
+    return true;
+  } catch {
+    notify('图片保存空间不足，请删除部分图片或改用较小的图片');
+    return false;
+  }
+}
+
+function loadImageFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')) {
+      reject(new Error('not-image'));
+      return;
+    }
+    const source = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      const maxSide = 1600;
+      const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+      const width = Math.max(1, Math.round(image.naturalWidth * scale));
+      const height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0, width, height);
+      URL.revokeObjectURL(source);
+      const dataUrl = canvas.toDataURL('image/webp', 0.82);
+      resolve({ dataUrl, width, height });
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(source);
+      reject(new Error('image-load'));
+    };
+    image.src = source;
+  });
+}
+
+function imageId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  return `image-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+async function addImageFiles(files) {
+  const page = currentPage();
+  let added = 0;
+  for (const file of Array.from(files)) {
+    try {
+      const stored = await loadImageFile(file);
+      const item = {
+        id: imageId(),
+        page,
+        anchorKey: selectedImageAnchorKey,
+        dataUrl: stored.dataUrl,
+        alt: file.name.replace(/\.[^.]+$/, '') || '用户添加的图片',
+        caption: '',
+        size: 'medium',
+        createdAt: Date.now()
+      };
+      imageOverrides.push(item);
+      if (!saveImages()) {
+        imageOverrides.pop();
+        break;
+      }
+      added += 1;
+    } catch {
+      notify(`无法读取图片：${file.name}`);
+    }
+  }
+  if (added) {
+    render(page);
+    notify(`已添加并保存 ${added} 张图片`);
+  }
+}
+
+function createSavedImage(item) {
+  const figure = document.createElement('figure');
+  figure.className = `saved-editor-image image-size-${item.size || 'medium'}`;
+  figure.dataset.imageId = item.id;
+
+  const image = document.createElement('img');
+  image.src = item.dataUrl;
+  image.alt = item.alt || '用户添加的图片';
+  figure.append(image);
+
+  if (item.caption || editorMode) {
+    const caption = document.createElement('figcaption');
+    caption.textContent = item.caption || '';
+    if (editorMode) {
+      caption.contentEditable = 'true';
+      caption.spellcheck = false;
+      caption.dataset.imageCaption = item.id;
+      caption.dataset.placeholder = '点击这里添加图片说明';
+      caption.setAttribute('aria-label', '编辑图片说明');
+    }
+    figure.append(caption);
+  }
+
+  if (editorMode) {
+    const controls = document.createElement('div');
+    controls.className = 'saved-image-controls';
+    [['smaller', '缩小'], ['larger', '放大'], ['delete', '删除']].forEach(([action, label]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.imageAction = action;
+      button.dataset.imageId = item.id;
+      button.textContent = label;
+      controls.append(button);
+    });
+    figure.append(controls);
+  }
+  return figure;
+}
+
+function imagePlacementTarget(anchor) {
+  return anchor.closest('.result-row,.notice-row,.info-card,.account-exam-card,.service-card,.process-panel,.panel,.candidate-grid>div,p,li,h1,h2,h3,h4,summary') || anchor;
+}
+
+function renderSavedImages(page) {
+  const pageImages = imageOverrides.filter(item => item.page === page && typeof item.dataUrl === 'string' && item.dataUrl.startsWith('data:image/'));
+  if (!pageImages.length) return;
+
+  let fallback = null;
+  const lastPlaced = new Map();
+  pageImages.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).forEach(item => {
+    const figure = createSavedImage(item);
+    const anchor = item.anchorKey
+      ? Array.from(view.querySelectorAll('[data-copy-key]')).find(element => element.dataset.copyKey === item.anchorKey)
+      : null;
+    const placementTarget = anchor ? imagePlacementTarget(anchor) : null;
+    const previous = lastPlaced.get(item.anchorKey) || placementTarget;
+    if (previous?.parentElement && view.contains(previous)) {
+      previous.insertAdjacentElement('afterend', figure);
+      lastPlaced.set(item.anchorKey, figure);
+      return;
+    }
+    if (!fallback) {
+      fallback = document.createElement('section');
+      fallback.className = 'saved-image-gallery shell';
+      fallback.setAttribute('aria-label', '用户添加的图片');
+      view.append(fallback);
+    }
+    fallback.append(figure);
+  });
+}
+
+function updateImage(itemId, action) {
+  const index = imageOverrides.findIndex(item => item.id === itemId);
+  if (index < 0) return;
+  if (action === 'delete') {
+    if (!confirm('删除这张图片？此操作会同时删除浏览器中保存的图片。')) return;
+    imageOverrides.splice(index, 1);
+    saveImages('图片已删除');
+    render(currentPage());
+    return;
+  }
+  const sizes = ['small', 'medium', 'large', 'full'];
+  const current = Math.max(0, sizes.indexOf(imageOverrides[index].size));
+  const next = action === 'larger' ? Math.min(sizes.length - 1, current + 1) : Math.max(0, current - 1);
+  imageOverrides[index].size = sizes[next];
+  saveImages();
+  render(currentPage());
+}
+
 function bindCopyRoot(root, scope) {
   if (!root) return;
   copyCandidates(root).forEach(element => {
@@ -186,7 +358,7 @@ function createEditorToolbar() {
   const toolbar = document.createElement('aside');
   toolbar.id = 'copy-editor';
   toolbar.className = 'copy-editor';
-  toolbar.innerHTML = `<div class="copy-editor-copy"><strong>文字编辑模式</strong><span>点击虚线框文字直接修改 · 仅保存到本浏览器</span></div>
+  toolbar.innerHTML = `<div class="copy-editor-copy"><strong>文字与图片编辑模式</strong><span>点击文字选择插图位置，再添加图片 · 内容仅保存到本浏览器</span></div>
     <label class="copy-editor-page">切换页面
       <select id="copy-editor-page" aria-label="切换要编辑的页面">
         <option value="home">首页</option>
@@ -201,10 +373,12 @@ function createEditorToolbar() {
     <span id="copy-editor-status" class="copy-editor-status">已保存</span>
     <span class="copy-editor-break" aria-hidden="true"></span>
     <button type="button" data-editor-action="save">保存</button>
-    <button type="button" data-editor-action="export">导出文字</button>
-    <button type="button" data-editor-action="import">导入文字</button>
+    <button type="button" data-editor-action="add-image">添加图片</button>
+    <button type="button" data-editor-action="export">导出内容</button>
+    <button type="button" data-editor-action="import">导入内容</button>
     <button type="button" data-editor-action="reset-page">恢复本页</button>
     <button type="button" data-editor-action="exit">退出编辑</button>
+    <input id="copy-editor-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
     <input id="copy-editor-import" type="file" accept="application/json,.json" hidden>`;
   document.body.append(toolbar);
 }
@@ -216,6 +390,7 @@ function applyEditableCopy(page) {
   bindCopyRoot(document.querySelector('.site-footer'), 'global:footer');
   bindCopyRoot(document.querySelector('#login-dialog'), 'global:dialog');
   bindCopyRoot(view, `page:${page}`);
+  renderSavedImages(page);
   createEditorToolbar();
   const pageSelect = document.querySelector('#copy-editor-page');
   if (pageSelect) pageSelect.value = page;
@@ -229,29 +404,48 @@ function applyEditableCopy(page) {
 
 function exportContent() {
   const payload = JSON.stringify({
-    format: 'course-demo-content-v1',
+    format: 'course-demo-content-v2',
     exportedAt: new Date().toISOString(),
-    content: contentOverrides
+    content: contentOverrides,
+    images: imageOverrides
   }, null, 2);
   const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'course-demo-text.json';
+  link.download = 'course-demo-content.json';
   link.click();
   URL.revokeObjectURL(url);
-  notify('文字配置已导出');
+  notify('文字与图片配置已导出');
 }
 
 async function importContent(file) {
+  const previousContent = contentOverrides;
+  const previousImages = imageOverrides;
   try {
     const payload = JSON.parse(await file.text());
-    if (payload.format !== 'course-demo-content-v1' || !payload.content || typeof payload.content !== 'object') throw new Error('invalid format');
+    if (!['course-demo-content-v1', 'course-demo-content-v2'].includes(payload.format) || !payload.content || typeof payload.content !== 'object') throw new Error('invalid format');
+    const importedImages = payload.format === 'course-demo-content-v1' ? imageOverrides : (Array.isArray(payload.images) ? payload.images.filter(item =>
+      item && typeof item.id === 'string' && typeof item.page === 'string' && typeof item.dataUrl === 'string' && item.dataUrl.startsWith('data:image/')
+    ).slice(0, 40).map(item => ({
+      id: item.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80) || imageId(),
+      page: pages[item.page] ? item.page : 'home',
+      anchorKey: typeof item.anchorKey === 'string' ? item.anchorKey : '',
+      dataUrl: item.dataUrl,
+      alt: typeof item.alt === 'string' ? item.alt.slice(0, 200) : '用户添加的图片',
+      caption: typeof item.caption === 'string' ? item.caption.slice(0, 1000) : '',
+      size: ['small', 'medium', 'large', 'full'].includes(item.size) ? item.size : 'medium',
+      createdAt: Number(item.createdAt) || Date.now()
+    })) : []);
     contentOverrides = payload.content;
+    imageOverrides = importedImages;
     localStorage.removeItem(resultLayoutMigrationKey);
-    saveContent('文字配置已导入');
+    if (!saveImages()) throw new Error('storage full');
+    saveContent('文字与图片配置已导入');
     render(currentPage());
   } catch {
-    notify('无法导入：请选择本站导出的文字配置文件');
+    contentOverrides = previousContent;
+    imageOverrides = previousImages;
+    notify('无法导入：文件格式错误或浏览器保存空间不足');
   }
 }
 
@@ -438,6 +632,7 @@ function currentPage() {
 }
 
 function render(page = currentPage()) {
+  selectedImageAnchorKey = '';
   view.innerHTML = pages[page]();
   document.querySelectorAll('[data-auth-nav]').forEach(button => { button.hidden = !signedIn; });
   applyEditableCopy(page);
@@ -469,23 +664,41 @@ function filterExams() {
 
 document.addEventListener('click', event => {
   if (!editorMode) return;
+  const imageButton = event.target.closest('[data-image-action]');
+  if (imageButton) {
+    event.preventDefault();
+    event.stopPropagation();
+    updateImage(imageButton.dataset.imageId, imageButton.dataset.imageAction);
+    return;
+  }
+
   const editorButton = event.target.closest('[data-editor-action]');
   if (editorButton) {
     event.preventDefault();
     event.stopPropagation();
     const action = editorButton.dataset.editorAction;
-    if (action === 'save') saveContent();
+    if (action === 'save' && saveImages()) {
+      saveContent('文字与图片已保存到当前浏览器');
+    }
+    if (action === 'add-image') {
+      if (!selectedImageAnchorKey) notify('未选择文字位置，图片将添加到当前页面底部');
+      document.querySelector('#copy-editor-image').click();
+    }
     if (action === 'export') exportContent();
     if (action === 'import') document.querySelector('#copy-editor-import').click();
-    if (action === 'reset-page' && confirm('恢复当前页面和公共区域的默认文字？当前浏览器中的这些修改将被清除。')) {
+    if (action === 'reset-page' && confirm('恢复当前页面、公共区域文字并删除本页添加的图片？这些浏览器本地修改将被清除。')) {
       const pagePrefix = `page:${currentPage()}:`;
       contentOverrides = Object.fromEntries(Object.entries(contentOverrides).filter(([key]) => !key.startsWith(pagePrefix) && !key.startsWith('global:')));
-      saveContent('当前页面文字已恢复默认');
+      imageOverrides = imageOverrides.filter(item => item.page !== currentPage());
+      saveImages();
+      saveContent('当前页面文字与图片已恢复默认');
       render(currentPage());
     }
     if (action === 'exit') {
-      saveContent('文字修改已保存');
-      location.href = `${location.pathname}${location.hash || '#/home'}`;
+      if (saveImages()) {
+        saveContent('文字与图片修改已保存');
+        location.href = `${location.pathname}${location.hash || '#/home'}`;
+      }
     }
     return;
   }
@@ -494,12 +707,28 @@ document.addEventListener('click', event => {
   if (editable) {
     event.stopPropagation();
     if (editable.tagName === 'BUTTON') event.preventDefault();
+    document.querySelectorAll('.image-anchor-selected').forEach(element => element.classList.remove('image-anchor-selected'));
+    selectedImageAnchorKey = '';
+    if (view.contains(editable)) {
+      selectedImageAnchorKey = editable.dataset.copyKey;
+      editable.classList.add('image-anchor-selected');
+      const status = document.querySelector('#copy-editor-status');
+      if (status) status.textContent = '已选择插图位置';
+    }
     editable.focus();
   }
 }, true);
 
 document.addEventListener('input', event => {
-  if (!editorMode || !event.target.dataset.copyKey) return;
+  if (!editorMode) return;
+  if (event.target.dataset.imageCaption) {
+    const item = imageOverrides.find(image => image.id === event.target.dataset.imageCaption);
+    if (!item) return;
+    item.caption = getEditableText(event.target);
+    saveImages();
+    return;
+  }
+  if (!event.target.dataset.copyKey) return;
   contentOverrides[event.target.dataset.copyKey] = getEditableText(event.target);
   localStorage.setItem(contentStorageKey, JSON.stringify(contentOverrides));
   const status = document.querySelector('#copy-editor-status');
@@ -514,6 +743,11 @@ document.addEventListener('change', event => {
       sessionStorage.setItem('course-demo-session', 'active');
     }
     go(page);
+    return;
+  }
+  if (event.target.id === 'copy-editor-image' && event.target.files?.length) {
+    addImageFiles(event.target.files);
+    event.target.value = '';
     return;
   }
   if (event.target.id !== 'copy-editor-import' || !event.target.files?.[0]) return;
