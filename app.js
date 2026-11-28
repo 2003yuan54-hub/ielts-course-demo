@@ -263,7 +263,7 @@ function examsPage() {
 function candidateSummary(section = 'results') {
   const onAccount = section === 'account';
   return `<section class="account-summary">
-    <div class="candidate-main"><h1>语言考试服务网站 <small>· 课程演示</small></h1><div class="candidate-grid${onAccount ? ' account-candidate-grid' : ''}">
+    <div class="candidate-main"><h1><span>语言考试服务网站</span> <small>· 课程演示</small></h1><div class="candidate-grid${onAccount ? ' account-candidate-grid' : ''}">
       <div><small>演示 ID</small><strong>DEMO-001</strong></div><div><small>姓名（中文）</small><strong>示例考生</strong></div><div><small>姓名（英文）</small><strong>DEMO USER</strong></div>${onAccount ? '<div><small>账户余额</small><strong class="account-balance">¥0.00 <button data-action="demo-message" data-message="课程演示不提供真实充值。">充值</button></strong></div>' : ''}
     </div></div>
     <aside class="account-side">${onAccount ? '<button data-action="demo-message" data-message="个人信息均为虚构演示数据。">● 个人信息</button><button data-action="demo-message" data-message="财务信息为虚构演示，不连接支付系统。">▣ 财务信息</button>' : '<button data-page="account">⌂ 我的主页</button><button data-page="results">▣ 成绩信息</button>'}<button data-action="logout">⏻ 退出登录</button></aside>
