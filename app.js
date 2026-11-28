@@ -3,9 +3,12 @@ const loginDialog = document.querySelector('#login-dialog');
 const toast = document.querySelector('#toast');
 const nav = document.querySelector('#main-nav');
 const menuButton = document.querySelector('.menu-button');
+const editorMode = new URLSearchParams(location.search).get('edit') === '1';
+const contentStorageKey = 'course-demo-content-v1';
 
 let signedIn = sessionStorage.getItem('course-demo-session') === 'active';
 let bookings = JSON.parse(localStorage.getItem('course-demo-bookings') || '[]');
+let contentOverrides = JSON.parse(localStorage.getItem(contentStorageKey) || '{}');
 
 const exams = [
   { id: 'EX-2701', type: '学术类', mode: '机考', city: '上海', date: '2027-01-16', time: '上午场', center: '示例城市语言考试中心 A', fee: '¥2,170', seats: 12 },
@@ -29,6 +32,125 @@ function notify(message) {
   toast.classList.add('show');
   window.clearTimeout(notify.timer);
   notify.timer = window.setTimeout(() => toast.classList.remove('show'), 2600);
+}
+
+function hashText(text) {
+  let hash = 5381;
+  for (const character of text) hash = ((hash << 5) + hash) ^ character.charCodeAt(0);
+  return (hash >>> 0).toString(36);
+}
+
+function elementPath(root, element) {
+  const parts = [];
+  let current = element;
+  while (current && current !== root) {
+    const siblings = Array.from(current.parentElement?.children || []);
+    parts.unshift(`${current.tagName.toLowerCase()}:${siblings.indexOf(current)}`);
+    current = current.parentElement;
+  }
+  return parts.join('/');
+}
+
+function copyCandidates(root) {
+  const selector = 'h1,h2,h3,h4,p,li,summary,button,label,small,strong,b,dt,dd,span,.score-table div,.footer-bottom';
+  return Array.from(root.querySelectorAll(selector)).filter(element => {
+    if (Array.from(element.children).some(child => child.tagName !== 'BR')) return false;
+    if (!element.textContent.trim()) return false;
+    return !element.matches('.process-icon,.process-arrow,.avatar,.brand-mark,.dialog-close');
+  });
+}
+
+function getEditableText(element) {
+  return (element.innerText || element.textContent).trim();
+}
+
+function setEditableText(element, text) {
+  if (!text.includes('\n') && !element.querySelector('br')) {
+    element.textContent = text;
+    return;
+  }
+  const lines = text.split('\n');
+  element.replaceChildren();
+  lines.forEach((line, index) => {
+    if (index) element.append(document.createElement('br'));
+    element.append(document.createTextNode(line));
+  });
+}
+
+function bindCopyRoot(root, scope) {
+  if (!root) return;
+  copyCandidates(root).forEach(element => {
+    const original = getEditableText(element);
+    const key = `${scope}:${elementPath(root, element)}:${hashText(original)}`;
+    element.dataset.copyKey = key;
+    if (Object.hasOwn(contentOverrides, key)) setEditableText(element, contentOverrides[key]);
+    if (!editorMode) return;
+    element.contentEditable = 'true';
+    element.spellcheck = false;
+    element.setAttribute('role', 'textbox');
+    element.setAttribute('aria-label', `编辑文字：${original.slice(0, 24)}`);
+  });
+}
+
+function saveContent(message = '文字修改已保存到当前浏览器') {
+  localStorage.setItem(contentStorageKey, JSON.stringify(contentOverrides));
+  const status = document.querySelector('#copy-editor-status');
+  if (status) status.textContent = '已保存';
+  notify(message);
+}
+
+function createEditorToolbar() {
+  if (!editorMode || document.querySelector('#copy-editor')) return;
+  document.body.classList.add('editor-mode');
+  const toolbar = document.createElement('aside');
+  toolbar.id = 'copy-editor';
+  toolbar.className = 'copy-editor';
+  toolbar.innerHTML = `<div class="copy-editor-copy"><strong>文字编辑模式</strong><span>点击虚线框文字直接修改 · 仅保存到本浏览器</span></div>
+    <span id="copy-editor-status" class="copy-editor-status">已保存</span>
+    <button type="button" data-editor-action="save">保存</button>
+    <button type="button" data-editor-action="export">导出文字</button>
+    <button type="button" data-editor-action="import">导入文字</button>
+    <button type="button" data-editor-action="reset-page">恢复本页</button>
+    <button type="button" data-editor-action="exit">退出编辑</button>
+    <input id="copy-editor-import" type="file" accept="application/json,.json" hidden>`;
+  document.body.append(toolbar);
+}
+
+function applyEditableCopy(page) {
+  bindCopyRoot(document.querySelector('.demo-notice'), 'global:notice');
+  bindCopyRoot(document.querySelector('.site-header'), 'global:header');
+  bindCopyRoot(document.querySelector('.main-nav'), 'global:navigation');
+  bindCopyRoot(document.querySelector('.site-footer'), 'global:footer');
+  bindCopyRoot(document.querySelector('#login-dialog'), 'global:dialog');
+  bindCopyRoot(view, `page:${page}`);
+  createEditorToolbar();
+}
+
+function exportContent() {
+  const payload = JSON.stringify({
+    format: 'course-demo-content-v1',
+    exportedAt: new Date().toISOString(),
+    content: contentOverrides
+  }, null, 2);
+  const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'course-demo-text.json';
+  link.click();
+  URL.revokeObjectURL(url);
+  notify('文字配置已导出');
+}
+
+async function importContent(file) {
+  try {
+    const payload = JSON.parse(await file.text());
+    if (payload.format !== 'course-demo-content-v1' || !payload.content || typeof payload.content !== 'object') throw new Error('invalid format');
+    contentOverrides = payload.content;
+    saveContent('文字配置已导入');
+    render(currentPage());
+  } catch {
+    notify('无法导入：请选择本站导出的文字配置文件');
+  }
 }
 
 function openLogin() {
@@ -198,9 +320,11 @@ function currentPage() {
 
 function render(page = currentPage()) {
   view.innerHTML = pages[page]();
+  applyEditableCopy(page);
   document.querySelectorAll('.nav-row [data-page]').forEach(button => button.classList.toggle('active', button.dataset.page === page));
   nav.classList.remove('open');
   menuButton.setAttribute('aria-expanded', 'false');
+  applyEditableCopy(page);
   document.title = `${page === 'home' ? '语言考试服务中心' : document.querySelector('.page-heading h1, .results-wrap h1')?.textContent || '课程演示'}｜课程演示`;
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -222,6 +346,50 @@ function filterExams() {
   });
   notify(`找到 ${visible} 个演示场次`);
 }
+
+document.addEventListener('click', event => {
+  if (!editorMode) return;
+  const editorButton = event.target.closest('[data-editor-action]');
+  if (editorButton) {
+    event.preventDefault();
+    event.stopPropagation();
+    const action = editorButton.dataset.editorAction;
+    if (action === 'save') saveContent();
+    if (action === 'export') exportContent();
+    if (action === 'import') document.querySelector('#copy-editor-import').click();
+    if (action === 'reset-page' && confirm('恢复当前页面和公共区域的默认文字？当前浏览器中的这些修改将被清除。')) {
+      const pagePrefix = `page:${currentPage()}:`;
+      contentOverrides = Object.fromEntries(Object.entries(contentOverrides).filter(([key]) => !key.startsWith(pagePrefix) && !key.startsWith('global:')));
+      saveContent('当前页面文字已恢复默认');
+      render(currentPage());
+    }
+    if (action === 'exit') {
+      saveContent('文字修改已保存');
+      location.href = `${location.pathname}${location.hash || '#/home'}`;
+    }
+    return;
+  }
+
+  const editable = event.target.closest('[data-copy-key]');
+  if (editable) {
+    event.stopPropagation();
+    if (editable.tagName === 'BUTTON') event.preventDefault();
+    editable.focus();
+  }
+}, true);
+
+document.addEventListener('input', event => {
+  if (!editorMode || !event.target.dataset.copyKey) return;
+  contentOverrides[event.target.dataset.copyKey] = getEditableText(event.target);
+  localStorage.setItem(contentStorageKey, JSON.stringify(contentOverrides));
+  const status = document.querySelector('#copy-editor-status');
+  if (status) status.textContent = '已自动保存';
+});
+
+document.addEventListener('change', event => {
+  if (event.target.id !== 'copy-editor-import' || !event.target.files?.[0]) return;
+  importContent(event.target.files[0]);
+});
 
 document.addEventListener('click', event => {
   const pageButton = event.target.closest('[data-page]');
