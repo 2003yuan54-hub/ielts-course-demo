@@ -10,6 +10,12 @@ let signedIn = sessionStorage.getItem('course-demo-session') === 'active';
 let bookings = JSON.parse(localStorage.getItem('course-demo-bookings') || '[]');
 let contentOverrides = JSON.parse(localStorage.getItem(contentStorageKey) || '{}');
 
+const initialEditorPage = location.hash.replace('#/', '');
+if (editorMode && (initialEditorPage === 'account' || initialEditorPage === 'results')) {
+  signedIn = true;
+  sessionStorage.setItem('course-demo-session', 'active');
+}
+
 const exams = [
   { id: 'EX-2701', type: '学术类', mode: '机考', city: '上海', date: '2027-01-16', time: '上午场', center: '示例城市语言考试中心 A', fee: '¥2,170', seats: 12 },
   { id: 'EX-2702', type: '培训类', mode: '机考', city: '北京', date: '2027-01-23', time: '下午场', center: '示例城市语言考试中心 B', fee: '¥2,170', seats: 7 },
@@ -106,7 +112,19 @@ function createEditorToolbar() {
   toolbar.id = 'copy-editor';
   toolbar.className = 'copy-editor';
   toolbar.innerHTML = `<div class="copy-editor-copy"><strong>文字编辑模式</strong><span>点击虚线框文字直接修改 · 仅保存到本浏览器</span></div>
+    <label class="copy-editor-page">切换页面
+      <select id="copy-editor-page" aria-label="切换要编辑的页面">
+        <option value="home">首页</option>
+        <option value="account">登录后的主页</option>
+        <option value="results">成绩查询页</option>
+        <option value="guide">报名指南</option>
+        <option value="exams">考试安排</option>
+        <option value="news">通知公告</option>
+        <option value="help">常见问题</option>
+      </select>
+    </label>
     <span id="copy-editor-status" class="copy-editor-status">已保存</span>
+    <span class="copy-editor-break" aria-hidden="true"></span>
     <button type="button" data-editor-action="save">保存</button>
     <button type="button" data-editor-action="export">导出文字</button>
     <button type="button" data-editor-action="import">导入文字</button>
@@ -123,6 +141,8 @@ function applyEditableCopy(page) {
   bindCopyRoot(document.querySelector('#login-dialog'), 'global:dialog');
   bindCopyRoot(view, `page:${page}`);
   createEditorToolbar();
+  const pageSelect = document.querySelector('#copy-editor-page');
+  if (pageSelect) pageSelect.value = page;
 }
 
 function exportContent() {
@@ -401,6 +421,15 @@ document.addEventListener('input', event => {
 });
 
 document.addEventListener('change', event => {
+  if (event.target.id === 'copy-editor-page') {
+    const page = event.target.value;
+    if ((page === 'account' || page === 'results') && !signedIn) {
+      signedIn = true;
+      sessionStorage.setItem('course-demo-session', 'active');
+    }
+    go(page);
+    return;
+  }
   if (event.target.id !== 'copy-editor-import' || !event.target.files?.[0]) return;
   importContent(event.target.files[0]);
 });
