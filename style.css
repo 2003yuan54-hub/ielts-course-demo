@@ -87,7 +87,7 @@ main{min-height:62vh}
 .page-shell{padding:30px 0 66px}
 .page-heading{background:#fff;padding:28px 32px;margin-bottom:24px;box-shadow:var(--shadow)}
 .page-heading h1{font:40px Georgia,"Songti SC",serif;font-weight:400;margin:0 0 6px}.page-heading p{margin:0;color:var(--muted)}
-.safe-callout{background:#fff7d6;border-left:5px solid #f0bc21;padding:13px 16px;margin:0 0 22px;color:#665010}
+.safe-callout{background:#fff7d6;border-left:5px solid #f0bc21;padding:13px 16px;margin:0 0 22px;color:#665010}.safe-callout strong{margin-right:4px}
 .panel{background:#fff;border:1px solid var(--line);margin-bottom:24px;box-shadow:var(--shadow)}
 .panel-title{background:var(--blue);color:#fff;padding:12px 18px;font:20px Georgia,"Songti SC",serif}
 .panel-body{padding:24px}

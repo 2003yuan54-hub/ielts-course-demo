@@ -193,7 +193,7 @@ function pageShell(title, subtitle, body) {
 }
 
 function safeCallout() {
-  return `<div class="safe-callout"><strong>课程演示：</strong>本页不连接真实考试系统，不收集个人信息，显示的身份、场次、编号和成绩均为虚构。</div>`;
+  return `<div class="safe-callout"><strong>课程演示：</strong><span>本页不连接真实考试系统，不收集个人信息，显示的身份、场次、编号和成绩均为虚构。</span></div>`;
 }
 
 function homePage() {
