@@ -276,6 +276,9 @@ function scoreGrid(values) {
 }
 
 function resultCard(score, index) {
+  const registrationNumber = index === 0 ? 'DEMO-REG-21916414' : 'DEMO-REG-21886573';
+  const deliveryDate = index === 0 ? '2027-01-22' : '2026-11-20';
+  const trackingNumber = index === 0 ? 'DEMO-SF-516347' : 'DEMO-SF-512355';
   return `<article class="result-card">
     <div class="result-card-title">考试信息 ${index + 1} · 虚构演示记录</div>
     <dl>
@@ -283,14 +286,14 @@ function resultCard(score, index) {
       <div class="result-row"><dt>笔试方式</dt><dd>▣ ${score.mode}</dd></div>
       <div class="result-row"><dt>笔试日期</dt><dd>${score.date} · 上午场</dd></div>
       <div class="result-row"><dt>口试方式</dt><dd>▣ 视频通话口试（演示）</dd></div>
-      <div class="result-row"><dt>考点名称</dt><dd>${score.center}<br><span style="color:#d8202f">请注意：本考点与地址均为虚构。</span></dd></div>
+      <div class="result-row"><dt>考点名称</dt><dd><span class="center-name">${score.center}</span><br><span style="color:#d8202f">请注意：本考点与地址均为虚构。</span></dd></div>
       <div class="result-row"><dt>考试类型</dt><dd>学术类</dd></div>
-      <div class="result-row"><dt>考号</dt><dd>${score.number}</dd></div>
+      <div class="result-row number-pair"><dt>考号</dt><dd>${score.number}</dd><dt class="registration-label">注册号（用于考试报名注册过程）</dt><dd class="registration-value">${registrationNumber}</dd></div>
       <div class="result-row"><dt>出席 / 缺席</dt><dd>出席</dd></div>
-      <div class="result-row"><dt>考试成绩</dt><dd>${scoreGrid(score.values)}<p>成绩单证书号：${score.certificate}</p><div class="blue-note"><strong>重要提示：</strong><br>• 本页成绩仅用于课程演示，不具备证明效力；<br>• 所有编号均为虚构，不对应任何真实考生；<br>• 真实成绩请通过考试机构官方渠道查询。</div></dd></div>
+      <div class="result-row"><dt>考试成绩</dt><dd>${scoreGrid(score.values)}<p>成绩单证书号：${score.certificate}</p><div class="blue-note"><strong>重要提示：</strong><ul><li>本页成绩仅用于课程演示，不具备证明效力；</li><li>所有编号均为虚构，不对应任何真实考生；</li><li>真实成绩请通过考试机构官方渠道查询。</li></ul></div></dd></div>
       <div class="result-row"><dt>成绩复议</dt><dd>演示记录不提供真实复议</dd></div>
-      <div class="result-row"><dt>成绩单寄送状态</dt><dd>无真实寄送 · 课程演示</dd></div>
-      <div class="result-row"><dt>成绩单寄送地址</dt><dd>未收集真实地址</dd></div>
+      <div class="result-row delivery-row"><dt>成绩单寄送状态</dt><dd><div class="delivery-table"><div><span>寄送日期</span><span>${deliveryDate}</span></div><div><span>快递单号</span><span>${trackingNumber}</span></div><p>课程演示不连接快递服务，不提供真实物流查询、客服电话或公众号。</p></div></dd></div>
+      <div class="result-row delivery-row"><dt>成绩单寄送地址</dt><dd><div class="delivery-table address-table"><div><span>邮寄地址</span><span>虚构城市演示区语言学习路 1 号</span></div><div><span>邮政编码</span><span>000000</span></div><div><span>手机号码</span><span>138****0000</span></div><div><span>座机号码</span><span>—</span></div><p>课程演示不收集或保存真实寄送地址。</p></div></dd></div>
     </dl>
     <div class="result-actions result-row"><dt></dt><dd><button class="secondary" data-action="print">打印演示成绩页</button></dd></div>
   </article>`;
