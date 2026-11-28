@@ -22,24 +22,25 @@ button{cursor:pointer}
 .shell{width:min(1180px,calc(100% - 40px));margin-inline:auto}
 .skip-link{position:fixed;top:8px;left:8px;z-index:99;transform:translateY(-150%);background:#fff;color:#111;padding:10px 16px;border-radius:4px}
 .skip-link:focus{transform:none}
-.demo-notice{min-height:42px;background:var(--red);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:18px;padding:4px 20px;font-size:13px;letter-spacing:.02em}
+.demo-notice{min-height:54px;background:#d72e3a;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:18px;padding:5px 18px;font-size:13px;letter-spacing:.02em}
 .demo-notice strong{background:#fff;color:var(--red-dark);padding:1px 8px;border-radius:999px}
-.demo-notice button{border:0;background:transparent;color:#fff;padding:6px 0;font:16px Georgia,"Songti SC",serif}
+.demo-notice button{border:0;background:transparent;color:#fff;padding:6px 0;font:20px Georgia,"Songti SC",serif}
 .site-header{background:#3d3d3f;color:#fff}
-.site-header .shell,.main-nav .shell{width:min(1500px,calc(100% - 40px))}
-.header-row{min-height:118px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.site-header .shell,.main-nav .shell{width:min(1560px,calc(100% - 32px))}
+.header-row{min-height:178px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .brand{display:flex;align-items:center;gap:16px;background:transparent;border:0;color:#fff;text-align:left;padding:8px 0}
-.brand-mark{width:60px;height:60px;border-radius:18px 5px 18px 5px;background:var(--red);display:grid;place-items:center;font:bold 23px Georgia,serif;box-shadow:inset 0 0 0 3px #fff3}
+.brand-mark{width:72px;height:72px;display:grid;grid-template-columns:1fr 1fr;gap:7px;flex:0 0 auto}
+.brand-mark i{display:block;background:#fff;border-radius:50%}
 .brand strong,.brand small{display:block}
-.brand strong{font:32px/1.15 Georgia,"Songti SC",serif;letter-spacing:.04em}
-.brand small{margin-top:6px;letter-spacing:.14em;font-size:11px;color:#e4e4e4}
+.brand strong{font:700 46px/1 Arial,sans-serif;letter-spacing:-.025em}
+.brand small{margin-top:14px;letter-spacing:.18em;font:20px/1.2 Georgia,"Songti SC",serif;color:#fff}
 .header-tools{display:none;align-items:center;gap:10px}
 .text-button,.account-button,.menu-button{border:0;color:#fff;background:transparent;padding:10px 14px}
 .account-button{border:1px solid #ffffff70;border-radius:3px}
 .menu-button{display:none}
-.main-nav{background:var(--nav)}
-.nav-row{display:flex}
-.nav-row button{border:0;background:transparent;color:#fff;padding:16px 24px;font:18px Georgia,"Songti SC",serif;transition:.2s}
+.main-nav{background:transparent}
+.nav-row{display:flex;background:#5b5c5e}
+.nav-row button{border:0;background:transparent;color:#fff;padding:20px 28px;font:20px Georgia,"Songti SC",serif;transition:.2s}
 .nav-row button:hover,.nav-row button.active{background:#66676a}
 
 main{min-height:62vh}

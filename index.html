@@ -11,38 +11,37 @@
 <body>
   <a class="skip-link" href="#view">跳到主要内容</a>
   <div class="demo-notice" role="note">
-    <button type="button" data-action="demo-message" data-message="课程演示未提供真实客服联系方式。">联系我们</button>
+    <button type="button" data-action="demo-message" data-message="课程演示未提供真实客服联系方式。"><span>联系我们</span></button>
     <strong>课程演示 · 非官方网站</strong>
-    <button type="button" data-action="demo-message" data-message="课程演示暂未提供英文版本。">English Version</button>
+    <button type="button" data-action="demo-message" data-message="课程演示暂未提供英文版本。"><span>English Version</span></button>
   </div>
 
   <header class="site-header">
     <div class="shell header-row">
       <button class="brand" type="button" data-page="home" aria-label="返回首页">
-        <span class="brand-mark">A+</span>
-        <span><strong>语言考试服务中心</strong><small>LANGUAGE TEST SERVICE · COURSE DEMO</small></span>
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="brand-copy"><strong data-legacy-copy-path="div:0/button:0/span:1/strong:0">LANGUAGE TEST</strong><small data-legacy-copy-path="div:0/button:0/span:1/small:1">语言考试服务中心 · 课程演示</small></span>
       </button>
       <div class="header-tools">
-        <button type="button" class="text-button" data-page="help">帮助中心</button>
-        <button type="button" class="account-button" data-page="account">考生账户</button>
-        <button type="button" class="menu-button" data-action="menu" aria-expanded="false" aria-controls="main-nav">菜单</button>
+        <button type="button" class="text-button" data-page="help" data-legacy-copy-path="div:0/div:1/button:0">帮助中心</button>
+        <button type="button" class="account-button" data-page="account" data-legacy-copy-path="div:0/div:1/button:1">考生账户</button>
+        <button type="button" class="menu-button" data-action="menu" data-legacy-copy-path="div:0/div:1/button:2" aria-expanded="false" aria-controls="main-nav">菜单</button>
       </div>
     </div>
+    <nav class="main-nav" id="main-nav" aria-label="主导航">
+      <div class="shell nav-row">
+        <button type="button" data-page="home" data-legacy-copy-path="div:0/button:0">首页</button>
+        <button type="button" data-page="account" data-auth-nav data-legacy-copy-path="div:0/button:1" hidden>我的主页</button>
+        <button type="button" data-page="guide" data-legacy-copy-path="div:0/button:2">关于考试</button>
+        <button type="button" data-page="exams" data-legacy-copy-path="div:0/button:3">报名</button>
+        <button type="button" data-page="news" data-legacy-copy-path="div:0/button:5">备考指南</button>
+        <button type="button" data-action="demo-message" data-message="考试当天说明仅用于课程演示。">考试当天</button>
+        <button type="button" data-page="results" data-legacy-copy-path="div:0/button:4">考后服务</button>
+        <button type="button" data-page="help" data-legacy-copy-path="div:0/button:6">常见问题</button>
+        <button type="button" data-action="demo-message" data-message="课程演示未提供真实考试文件下载。" data-legacy-copy-path="div:0/button:7">文档下载</button>
+      </div>
+    </nav>
   </header>
-
-  <nav class="main-nav" id="main-nav" aria-label="主导航">
-    <div class="shell nav-row">
-      <button type="button" data-page="home" data-legacy-copy-path="div:0/button:0">首页</button>
-      <button type="button" data-page="account" data-auth-nav data-legacy-copy-path="div:0/button:1" hidden>我的主页</button>
-      <button type="button" data-page="guide" data-legacy-copy-path="div:0/button:2">关于考试</button>
-      <button type="button" data-page="exams" data-legacy-copy-path="div:0/button:3">报名</button>
-      <button type="button" data-page="news" data-legacy-copy-path="div:0/button:5">备考指南</button>
-      <button type="button" data-action="demo-message" data-message="考试当天说明仅用于课程演示。">考试当天</button>
-      <button type="button" data-page="results" data-legacy-copy-path="div:0/button:4">考后服务</button>
-      <button type="button" data-page="help" data-legacy-copy-path="div:0/button:6">常见问题</button>
-      <button type="button" data-action="demo-message" data-message="课程演示未提供真实考试文件下载。" data-legacy-copy-path="div:0/button:7">文档下载</button>
-    </div>
-  </nav>
 
   <main id="view" tabindex="-1"></main>
 

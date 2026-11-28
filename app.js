@@ -385,7 +385,9 @@ function createEditorToolbar() {
 
 function applyEditableCopy(page) {
   recoveredCopyCount = page === 'results' ? migrateLegacyResultLayout() : 0;
-  bindCopyRoot(document.querySelector('.site-header'), 'global:header');
+  bindCopyRoot(document.querySelector('.demo-notice button:first-child'), 'global:notice-contact');
+  bindCopyRoot(document.querySelector('.demo-notice button:last-child'), 'global:notice-language');
+  bindCopyRoot(document.querySelector('.header-row'), 'global:header');
   bindCopyRoot(document.querySelector('.main-nav'), 'global:navigation');
   bindCopyRoot(document.querySelector('.site-footer'), 'global:footer');
   bindCopyRoot(document.querySelector('#login-dialog'), 'global:dialog');
