@@ -1,0 +1,278 @@
+const view = document.querySelector('#view');
+const loginDialog = document.querySelector('#login-dialog');
+const toast = document.querySelector('#toast');
+const nav = document.querySelector('#main-nav');
+const menuButton = document.querySelector('.menu-button');
+
+let signedIn = sessionStorage.getItem('course-demo-session') === 'active';
+let bookings = JSON.parse(localStorage.getItem('course-demo-bookings') || '[]');
+
+const exams = [
+  { id: 'EX-2701', type: '学术类', mode: '机考', city: '上海', date: '2027-01-16', time: '上午场', center: '示例城市语言考试中心 A', fee: '¥2,170', seats: 12 },
+  { id: 'EX-2702', type: '培训类', mode: '机考', city: '北京', date: '2027-01-23', time: '下午场', center: '示例城市语言考试中心 B', fee: '¥2,170', seats: 7 },
+  { id: 'EX-2703', type: '学术类', mode: '纸笔', city: '广州', date: '2027-02-06', time: '上午场', center: '示例城市大学考试中心', fee: '¥2,170', seats: 18 },
+  { id: 'EX-2704', type: '签证类', mode: '机考', city: '成都', date: '2027-02-20', time: '上午场', center: '示例城市国际教育中心', fee: '¥2,220', seats: 4 },
+  { id: 'EX-2705', type: '学术类', mode: '机考', city: '深圳', date: '2027-03-13', time: '下午场', center: '示例城市语言考试中心 C', fee: '¥2,170', seats: 22 }
+];
+
+const scores = [
+  { date: '2027年1月16日', mode: '机考', center: '示例城市语言考试中心 A', number: 'DEMO-516347', values: ['7.0', '7.5', '6.5', '7.0', '7.0'], certificate: 'DEMO27A516347' },
+  { date: '2026年11月14日', mode: '机考', center: '示例城市语言考试中心 B', number: 'DEMO-512355', values: ['6.5', '7.0', '6.5', '6.5', '6.5'], certificate: 'DEMO26B512355' }
+];
+
+function saveBookings() {
+  localStorage.setItem('course-demo-bookings', JSON.stringify(bookings));
+}
+
+function notify(message) {
+  toast.textContent = message;
+  toast.classList.add('show');
+  window.clearTimeout(notify.timer);
+  notify.timer = window.setTimeout(() => toast.classList.remove('show'), 2600);
+}
+
+function openLogin() {
+  if (signedIn) {
+    go('account');
+    return;
+  }
+  if (typeof loginDialog.showModal === 'function') loginDialog.showModal();
+  else {
+    signedIn = true;
+    sessionStorage.setItem('course-demo-session', 'active');
+    go('account');
+  }
+}
+
+function pageShell(title, subtitle, body) {
+  return `<div class="page-shell shell">
+    <section class="page-heading"><h1>${title}</h1><p>${subtitle}</p></section>
+    ${body}
+  </div>`;
+}
+
+function safeCallout() {
+  return `<div class="safe-callout"><strong>课程演示：</strong>本页不连接真实考试系统，不收集个人信息，显示的身份、场次、编号和成绩均为虚构。</div>`;
+}
+
+function homePage() {
+  return `<section class="hero">
+      <div class="shell hero-inner"><div class="hero-copy">
+        <span class="eyebrow">LANGUAGE TEST · COURSE DEMO</span>
+        <h1>语言能力考试<br>备考冲刺计划</h1>
+        <p>从了解考试到模拟报名，在一处完成全部课程演示流程。</p>
+        <div class="hero-actions"><button class="primary" data-page="guide">了解报名流程</button> <button class="outline" data-page="exams">查看考试安排</button></div>
+      </div></div>
+    </section>
+    <div class="promo-strip">完成演示报名，即可体验账户中心与虚构成绩查询 <button data-action="login">进入演示账户</button></div>
+    <div class="shell home-body">
+      <section class="process-panel">
+        <h2 class="section-title">语言考试报名流程</h2>
+        <div class="process-steps">
+          <div class="process-step"><span class="process-icon">♟</span><p>进入演示账户</p></div><span class="process-arrow">➜</span>
+          <div class="process-step"><span class="process-icon">¥</span><p>预付考试费</p></div><span class="process-arrow">➜</span>
+          <div class="process-step"><span class="process-icon">✓</span><p>报名并确认</p></div>
+        </div>
+        <div class="process-actions"><button data-action="login">登录演示账户</button><button data-page="guide">查看报名指南</button></div>
+      </section>
+      <section class="card-grid">
+        <article class="info-card"><h2>考试信息</h2><div class="link-list"><button data-page="exams">考试安排</button><button data-page="guide">考试介绍</button><button data-page="results">成绩查询</button><button data-page="help">考试帮助</button></div></article>
+        <article class="info-card purple"><h2>关注考试动态</h2><p>了解课程演示中的报名规则、考试日期与准备事项。</p><div class="round-links"><span>消息</span><span>指南</span><span>问答</span></div></article>
+        <article class="info-card green"><h2>最新通知</h2><ul class="news-list"><li>2027 年第一季度演示场次已发布</li><li>机考模拟流程现已开放体验</li><li>成绩页面新增打印预览</li></ul><button class="outline" data-page="news">查看更多</button></article>
+        <article class="info-card red"><h2>学术类语言考试</h2><p>适用于展示学术英语能力评估的课程场景。</p><button class="primary" data-page="exams">机考报名</button></article>
+        <article class="info-card red"><h2>签证类语言考试</h2><p>独立模拟签证与移民用途的考试报名流程。</p><button class="primary" data-page="exams">机考报名</button></article>
+        <article class="info-card red"><h2>生活技能类考试</h2><p>浏览虚构考点、日期与考试说明。</p><button class="secondary" data-page="exams">查看场次</button></article>
+      </section>
+    </div>`;
+}
+
+function guidePage() {
+  const body = `${safeCallout()}
+    <section class="panel"><div class="panel-title">报名步骤</div><div class="panel-body">
+      <ol class="timeline"><li><strong>进入演示账户</strong><br>点击按钮即可使用虚构身份，不需要注册或输入密码。</li><li><strong>查看考试安排</strong><br>按城市、考试类型和月份筛选虚构场次。</li><li><strong>提交演示报名</strong><br>报名只写入当前浏览器，不会产生费用。</li><li><strong>查看账户与成绩</strong><br>在考生账户中查看报名状态及虚构成绩。</li></ol>
+      <button class="primary" data-page="exams">开始选择场次</button>
+    </div></section>
+    <section class="panel"><div class="panel-title">演示费用说明</div><div class="panel-body"><p>页面中的价格仅用于还原考试报名业务流程，不会调用支付服务，也不会创建订单。</p></div></section>`;
+  return pageShell('报名指南', '四步体验完整的课程演示报名流程', body);
+}
+
+function examCard(exam) {
+  const booked = bookings.includes(exam.id);
+  return `<article class="exam-card" data-city="${exam.city}" data-type="${exam.type}" data-month="${exam.date.slice(0, 7)}">
+    <div><span class="tag">${exam.type}</span> <span class="tag open">剩余 ${exam.seats} 位</span><h3>${exam.center}</h3><p>${exam.date} · ${exam.time} · ${exam.mode}</p></div>
+    <div><p>考试费（演示）</p><strong>${exam.fee}</strong><p>场次编号 ${exam.id}</p></div>
+    <button class="${booked ? 'danger' : 'primary'}" data-action="${booked ? 'cancel-booking' : 'book'}" data-id="${exam.id}">${booked ? '取消演示报名' : '选择此场次'}</button>
+  </article>`;
+}
+
+function examsPage() {
+  const body = `${safeCallout()}
+    <section class="panel"><div class="panel-title">查找演示场次</div><div class="panel-body">
+      <div class="filters">
+        <div class="field"><label for="city-filter">城市</label><select id="city-filter"><option value="">全部城市</option>${[...new Set(exams.map(x => x.city))].map(x => `<option>${x}</option>`).join('')}</select></div>
+        <div class="field"><label for="type-filter">考试类型</label><select id="type-filter"><option value="">全部类型</option>${[...new Set(exams.map(x => x.type))].map(x => `<option>${x}</option>`).join('')}</select></div>
+        <div class="field"><label for="month-filter">月份</label><select id="month-filter"><option value="">全部月份</option><option value="2027-01">2027 年 1 月</option><option value="2027-02">2027 年 2 月</option><option value="2027-03">2027 年 3 月</option></select></div>
+        <button class="secondary" data-action="filter-exams">筛选</button>
+      </div>
+      <div class="exam-list">${exams.map(examCard).join('')}</div>
+    </div></section>`;
+  return pageShell('考试安排', '选择城市、考试类型和日期，体验模拟报名', body);
+}
+
+function candidateSummary() {
+  return `<section class="account-summary">
+    <div class="candidate-main"><h1>语言考试服务网站 <small>· 课程演示</small></h1><div class="candidate-grid">
+      <div><small>演示 ID</small><strong>DEMO-001</strong></div><div><small>姓名（中文）</small><strong>示例考生</strong></div><div><small>姓名（英文）</small><strong>DEMO USER</strong></div>
+    </div></div>
+    <aside class="account-side"><button data-page="account">⌂ 我的主页</button><button data-page="results">▣ 成绩信息</button><button data-action="logout">⏻ 退出登录</button></aside>
+  </section>`;
+}
+
+function scoreGrid(values) {
+  const labels = ['听力', '阅读', '写作', '口语', '总成绩'];
+  return `<div class="score-table">${labels.map(x => `<div>${x}</div>`).join('')}${values.map(x => `<div class="score-value">${x}</div>`).join('')}</div>`;
+}
+
+function resultCard(score, index) {
+  return `<article class="result-card">
+    <div class="result-card-title">考试信息 ${index + 1} · 虚构演示记录</div>
+    <dl>
+      <div class="result-row"><dt>考试</dt><dd>学术英语能力考试（课程演示）</dd></div>
+      <div class="result-row"><dt>笔试方式</dt><dd>▣ ${score.mode}</dd></div>
+      <div class="result-row"><dt>笔试日期</dt><dd>${score.date} · 上午场</dd></div>
+      <div class="result-row"><dt>口试方式</dt><dd>▣ 视频通话口试（演示）</dd></div>
+      <div class="result-row"><dt>考点名称</dt><dd>${score.center}<br><span style="color:#d8202f">请注意：本考点与地址均为虚构。</span></dd></div>
+      <div class="result-row"><dt>考试类型</dt><dd>学术类</dd></div>
+      <div class="result-row"><dt>考号</dt><dd>${score.number}</dd></div>
+      <div class="result-row"><dt>出席 / 缺席</dt><dd>出席</dd></div>
+      <div class="result-row"><dt>考试成绩</dt><dd>${scoreGrid(score.values)}<p>成绩单证书号：${score.certificate}</p><div class="blue-note"><strong>重要提示：</strong><br>• 本页成绩仅用于课程演示，不具备证明效力；<br>• 所有编号均为虚构，不对应任何真实考生；<br>• 真实成绩请通过考试机构官方渠道查询。</div></dd></div>
+      <div class="result-row"><dt>成绩复议</dt><dd>演示记录不提供真实复议</dd></div>
+      <div class="result-row"><dt>成绩单寄送状态</dt><dd>无真实寄送 · 课程演示</dd></div>
+      <div class="result-row"><dt>成绩单寄送地址</dt><dd>未收集真实地址</dd></div>
+    </dl>
+    <div class="result-actions result-row"><dt></dt><dd><button class="secondary" data-action="print">打印演示成绩页</button></dd></div>
+  </article>`;
+}
+
+function signedOutPrompt(target) {
+  return pageShell(target === 'results' ? '成绩查询' : '考生账户', '请先进入虚构考生账户', `${safeCallout()}<section class="panel"><div class="panel-body"><h2>无需账号与密码</h2><p>使用内置虚构身份即可体验完整页面。</p><button class="primary" data-action="login">进入演示账户</button></div></section>`);
+}
+
+function resultsPage() {
+  if (!signedIn) return signedOutPrompt('results');
+  return `<div class="page-shell shell">${candidateSummary()}<section class="results-wrap"><h1>查看成绩</h1>${safeCallout()}${scores.map(resultCard).join('')}</section></div>`;
+}
+
+function accountPage() {
+  if (!signedIn) return signedOutPrompt('account');
+  const bookingMarkup = bookings.length ? bookings.map(id => {
+    const x = exams.find(exam => exam.id === id);
+    return `<article class="booking-item"><header><h3>${x.center}</h3><span class="tag open">演示报名已提交</span></header><p>${x.date} · ${x.time} · ${x.type} · ${x.mode}</p><button class="danger" data-action="cancel-booking" data-id="${x.id}">取消演示报名</button></article>`;
+  }).join('') : '<p>尚无演示报名记录。<button class="primary" data-page="exams">选择考试场次</button></p>';
+  return `<div class="page-shell shell">${candidateSummary()}${safeCallout()}<div class="account-dashboard">
+    <section class="panel"><div class="panel-title">我的报名</div><div class="panel-body">${bookingMarkup}</div></section>
+    <section class="panel"><div class="panel-title">账户概览</div><div class="panel-body"><div class="stat-row"><div class="stat"><strong>${bookings.length}</strong>报名记录</div><div class="stat"><strong>2</strong>成绩记录</div><div class="stat"><strong>0</strong>待办事项</div></div><p><button class="secondary" data-page="results">查看虚构成绩</button></p></div></section>
+  </div></div>`;
+}
+
+function newsPage() {
+  return pageShell('通知公告', '课程演示内容，不代表真实考试安排', `${safeCallout()}<section class="panel"><div class="panel-body"><ol class="timeline"><li><strong>2026-11-28</strong><br>课程演示站点完成首页与成绩页视觉升级。</li><li><strong>2026-11-20</strong><br>2027 年第一季度虚构考试场次发布。</li><li><strong>2026-11-10</strong><br>新增移动端布局与打印样式。</li></ol></div></section>`);
+}
+
+function helpPage() {
+  return pageShell('常见问题', '关于课程演示站点的功能与安全说明', `<section class="panel faq"><div class="panel-body">
+    <details open><summary>这是考试机构官方网站吗？</summary><p>不是。这是独立课程作业，未获得任何考试机构授权，也不提供真实服务。</p></details>
+    <details><summary>是否需要注册或输入密码？</summary><p>不需要。点击“进入演示账户”即可使用内置虚构身份。</p></details>
+    <details><summary>报名会扣款吗？</summary><p>不会。演示报名仅保存在当前浏览器的 localStorage 中。</p></details>
+    <details><summary>成绩真实吗？</summary><p>不真实。所有成绩、证书号、考号和场次均为虚构。</p></details>
+    <details><summary>怎样清除演示数据？</summary><p>退出账户会结束会话；取消报名会清除对应的浏览器本地记录。</p></details>
+  </div></section>`);
+}
+
+const pages = { home: homePage, guide: guidePage, exams: examsPage, results: resultsPage, account: accountPage, news: newsPage, help: helpPage };
+
+function currentPage() {
+  const page = location.hash.replace('#/', '');
+  return pages[page] ? page : 'home';
+}
+
+function render(page = currentPage()) {
+  view.innerHTML = pages[page]();
+  document.querySelectorAll('.nav-row [data-page]').forEach(button => button.classList.toggle('active', button.dataset.page === page));
+  nav.classList.remove('open');
+  menuButton.setAttribute('aria-expanded', 'false');
+  document.title = `${page === 'home' ? '语言考试服务中心' : document.querySelector('.page-heading h1, .results-wrap h1')?.textContent || '课程演示'}｜课程演示`;
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function go(page) {
+  if (location.hash === `#/${page}`) render(page);
+  else location.hash = `#/${page}`;
+}
+
+function filterExams() {
+  const city = document.querySelector('#city-filter').value;
+  const type = document.querySelector('#type-filter').value;
+  const month = document.querySelector('#month-filter').value;
+  let visible = 0;
+  document.querySelectorAll('.exam-card').forEach(card => {
+    const show = (!city || card.dataset.city === city) && (!type || card.dataset.type === type) && (!month || card.dataset.month === month);
+    card.hidden = !show;
+    if (show) visible += 1;
+  });
+  notify(`找到 ${visible} 个演示场次`);
+}
+
+document.addEventListener('click', event => {
+  const pageButton = event.target.closest('[data-page]');
+  if (pageButton) {
+    go(pageButton.dataset.page);
+    return;
+  }
+
+  const actionButton = event.target.closest('[data-action]');
+  if (!actionButton) return;
+  const action = actionButton.dataset.action;
+
+  if (action === 'menu') {
+    const open = nav.classList.toggle('open');
+    menuButton.setAttribute('aria-expanded', String(open));
+  }
+  if (action === 'login') openLogin();
+  if (action === 'confirm-login') {
+    signedIn = true;
+    sessionStorage.setItem('course-demo-session', 'active');
+    loginDialog.close();
+    go('account');
+    notify('已进入虚构考生账户');
+  }
+  if (action === 'logout') {
+    signedIn = false;
+    sessionStorage.removeItem('course-demo-session');
+    go('home');
+    notify('已退出演示账户');
+  }
+  if (action === 'filter-exams') filterExams();
+  if (action === 'book') {
+    if (!signedIn) {
+      openLogin();
+      notify('请先进入演示账户');
+      return;
+    }
+    const id = actionButton.dataset.id;
+    if (!bookings.includes(id)) bookings.push(id);
+    saveBookings();
+    render('exams');
+    notify('演示报名已保存到当前浏览器');
+  }
+  if (action === 'cancel-booking') {
+    bookings = bookings.filter(id => id !== actionButton.dataset.id);
+    saveBookings();
+    render(currentPage());
+    notify('已取消演示报名');
+  }
+  if (action === 'print') window.print();
+});
+
+window.addEventListener('hashchange', () => render());
+render();
