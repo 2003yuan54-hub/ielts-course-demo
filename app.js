@@ -58,7 +58,7 @@ function elementPath(root, element) {
 }
 
 function copyCandidates(root) {
-  const selector = 'h1,h2,h3,h4,p,li,summary,button,label,small,strong,b,em,dt,dd,span,.score-table div,.footer-bottom';
+  const selector = 'h1,h2,h3,h4,p,li,summary,button,label,small,strong,b,em,dt,dd,span,.score-table div,.result-card-title,.footer-bottom';
   return Array.from(root.querySelectorAll(selector)).filter(element => {
     if (Array.from(element.children).some(child => child.tagName !== 'BR')) return false;
     if (!element.textContent.trim()) return false;
