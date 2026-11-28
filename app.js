@@ -5,10 +5,12 @@ const nav = document.querySelector('#main-nav');
 const menuButton = document.querySelector('.menu-button');
 const editorMode = new URLSearchParams(location.search).get('edit') === '1';
 const contentStorageKey = 'course-demo-content-v1';
+const resultLayoutMigrationKey = 'course-demo-result-layout-v2';
 
 let signedIn = sessionStorage.getItem('course-demo-session') === 'active';
 let bookings = JSON.parse(localStorage.getItem('course-demo-bookings') || '[]');
 let contentOverrides = JSON.parse(localStorage.getItem(contentStorageKey) || '{}');
+let recoveredCopyCount = 0;
 
 const initialEditorPage = location.hash.replace('#/', '');
 if (editorMode && (initialEditorPage === 'account' || initialEditorPage === 'results')) {
@@ -83,13 +85,86 @@ function setEditableText(element, text) {
   });
 }
 
+function findLegacyOverride(scope, currentPath, original, element) {
+  const candidateKeys = [];
+  const originalHash = hashText(original);
+  const addPathMatch = path => {
+    if (!path) return;
+    const prefix = `${scope}:${path}:`;
+    const match = Object.keys(contentOverrides).find(key => key.startsWith(prefix));
+    if (match) candidateKeys.push(match);
+  };
+
+  addPathMatch(element.dataset.legacyCopyPath);
+
+  if (scope === 'page:results') {
+    let legacyPath = currentPath;
+    if (currentPath.includes('/section:1/article:1/')) {
+      legacyPath = currentPath.replace('/section:1/article:1/', '/section:1/article:2/');
+    } else if (currentPath.includes('/section:1/article:2/')) {
+      legacyPath = currentPath.replace('/section:1/article:2/', '/section:1/article:3/');
+    }
+    if (legacyPath !== currentPath) {
+      const legacyKey = `${scope}:${legacyPath}:${originalHash}`;
+      if (Object.hasOwn(contentOverrides, legacyKey)) candidateKeys.push(legacyKey);
+    }
+  }
+
+  if (!candidateKeys.length) {
+    const suffix = `:${originalHash}`;
+    const sameTextKeys = Object.keys(contentOverrides).filter(key => key.startsWith(`${scope}:`) && key.endsWith(suffix));
+    if (sameTextKeys.length === 1) candidateKeys.push(sameTextKeys[0]);
+  }
+
+  return candidateKeys.length ? contentOverrides[candidateKeys[0]] : undefined;
+}
+
+function migrateLegacyResultLayout() {
+  if (localStorage.getItem(resultLayoutMigrationKey) === 'done') return 0;
+
+  const oldFirstPrefix = 'page:results:div:0/section:1/article:2/';
+  const oldSecondPrefix = 'page:results:div:0/section:1/article:3/';
+  const newFirstPrefix = 'page:results:div:0/section:1/article:1/';
+  const newSecondPrefix = 'page:results:div:0/section:1/article:2/';
+  const snapshot = Object.entries(contentOverrides);
+  const migrated = {};
+
+  snapshot.forEach(([key, value]) => {
+    if (key.startsWith(oldFirstPrefix)) {
+      const newKey = key.replace(oldFirstPrefix, newFirstPrefix);
+      if (!Object.hasOwn(contentOverrides, newKey)) migrated[newKey] = value;
+    }
+  });
+
+  snapshot.forEach(([key, value]) => {
+    if (key.startsWith(oldSecondPrefix)) {
+      migrated[key.replace(oldSecondPrefix, newSecondPrefix)] = value;
+    }
+  });
+
+  Object.assign(contentOverrides, migrated);
+  localStorage.setItem(resultLayoutMigrationKey, 'done');
+  if (Object.keys(migrated).length) localStorage.setItem(contentStorageKey, JSON.stringify(contentOverrides));
+  return Object.keys(migrated).length;
+}
+
 function bindCopyRoot(root, scope) {
   if (!root) return;
   copyCandidates(root).forEach(element => {
     const original = getEditableText(element);
-    const key = `${scope}:${elementPath(root, element)}:${hashText(original)}`;
+    const path = elementPath(root, element);
+    const key = `${scope}:${path}:${hashText(original)}`;
     element.dataset.copyKey = key;
-    if (Object.hasOwn(contentOverrides, key)) setEditableText(element, contentOverrides[key]);
+    if (Object.hasOwn(contentOverrides, key)) {
+      setEditableText(element, contentOverrides[key]);
+    } else {
+      const legacyValue = findLegacyOverride(scope, path, original, element);
+      if (legacyValue !== undefined) {
+        contentOverrides[key] = legacyValue;
+        setEditableText(element, legacyValue);
+        recoveredCopyCount += 1;
+      }
+    }
     if (!editorMode) return;
     element.contentEditable = 'true';
     element.spellcheck = false;
@@ -135,6 +210,7 @@ function createEditorToolbar() {
 }
 
 function applyEditableCopy(page) {
+  recoveredCopyCount = page === 'results' ? migrateLegacyResultLayout() : 0;
   bindCopyRoot(document.querySelector('.site-header'), 'global:header');
   bindCopyRoot(document.querySelector('.main-nav'), 'global:navigation');
   bindCopyRoot(document.querySelector('.site-footer'), 'global:footer');
@@ -143,6 +219,12 @@ function applyEditableCopy(page) {
   createEditorToolbar();
   const pageSelect = document.querySelector('#copy-editor-page');
   if (pageSelect) pageSelect.value = page;
+  if (recoveredCopyCount) {
+    localStorage.setItem(contentStorageKey, JSON.stringify(contentOverrides));
+    const status = document.querySelector('#copy-editor-status');
+    if (status) status.textContent = `已找回 ${recoveredCopyCount} 处旧版文字`;
+    notify(`已找回 ${recoveredCopyCount} 处此前保存的文字`);
+  }
 }
 
 function exportContent() {
@@ -165,6 +247,7 @@ async function importContent(file) {
     const payload = JSON.parse(await file.text());
     if (payload.format !== 'course-demo-content-v1' || !payload.content || typeof payload.content !== 'object') throw new Error('invalid format');
     contentOverrides = payload.content;
+    localStorage.removeItem(resultLayoutMigrationKey);
     saveContent('文字配置已导入');
     render(currentPage());
   } catch {
