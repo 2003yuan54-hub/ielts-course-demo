@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="语言考试报名与成绩查询课程演示。非官方网站，所有数据均为虚构。">
+  <meta name="theme-color" content="#142f4f">
+  <title>语言考试服务中心｜课程演示</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#view">跳到主要内容</a>
+  <div class="demo-notice" role="note">
+    <button type="button" data-action="demo-message" data-message="课程演示未提供真实客服联系方式。"><span>联系我们</span></button>
+    <strong><span>课程演示 · 非官方网站</span></strong>
+    <button type="button" data-action="demo-message" data-message="课程演示暂未提供英文版本。"><span>English Version</span></button>
+  </div>
+
+  <header class="site-header">
+    <div class="shell header-row">
+      <button class="brand" type="button" data-page="home" aria-label="返回首页">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="brand-copy"><strong data-legacy-copy-path="div:0/button:0/span:1/strong:0">LANGUAGE TEST</strong><small data-legacy-copy-path="div:0/button:0/span:1/small:1">语言考试服务中心 · 课程演示</small></span>
+      </button>
+      <div class="header-tools">
+        <button type="button" class="text-button" data-page="help" data-legacy-copy-path="div:0/div:1/button:0">帮助中心</button>
+        <button type="button" class="account-button" data-page="account" data-legacy-copy-path="div:0/div:1/button:1">考生账户</button>
+        <button type="button" class="menu-button" data-action="menu" data-legacy-copy-path="div:0/div:1/button:2" aria-expanded="false" aria-controls="main-nav">菜单</button>
+      </div>
+    </div>
+    <nav class="main-nav" id="main-nav" aria-label="主导航">
+      <div class="shell nav-row">
+        <button type="button" data-page="home" data-legacy-copy-path="div:0/button:0">首页</button>
+        <button type="button" data-page="account" data-auth-nav data-legacy-copy-path="div:0/button:1" hidden>我的主页</button>
+        <button type="button" data-page="guide" data-legacy-copy-path="div:0/button:2">关于考试</button>
+        <button type="button" data-page="exams" data-legacy-copy-path="div:0/button:3">报名</button>
+        <button type="button" data-page="news" data-legacy-copy-path="div:0/button:5">备考指南</button>
+        <button type="button" data-action="demo-message" data-message="考试当天说明仅用于课程演示。">考试当天</button>
+        <button type="button" data-page="results" data-legacy-copy-path="div:0/button:4">考后服务</button>
+        <button type="button" data-page="help" data-legacy-copy-path="div:0/button:6">常见问题</button>
+        <button type="button" data-action="demo-message" data-message="课程演示未提供真实考试文件下载。" data-legacy-copy-path="div:0/button:7">文档下载</button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="view" tabindex="-1"></main>
+
+  <footer class="site-footer">
+    <div class="shell footer-grid">
+      <div>
+        <strong>语言考试服务中心 · 课程演示</strong>
+        <p>用于展示静态网站设计、交互与浏览器本地数据管理。</p>
+      </div>
+      <div>
+        <b>安全说明</b>
+        <p>本站不连接任何真实考试机构，不提供真实报名、缴费或查分服务。</p>
+      </div>
+      <div>
+        <b>真实业务</b>
+        <p>请通过考试机构官方渠道核验信息并办理业务。</p>
+      </div>
+    </div>
+    <div class="footer-bottom">© 2026 Course Demo. 页面内容与数据均为原创教学示例。</div>
+  </footer>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="login-dialog" aria-labelledby="login-title">
+    <form method="dialog">
+      <button class="dialog-close" value="cancel" aria-label="关闭">×</button>
+      <span class="eyebrow">安全演示模式</span>
+      <h2 id="login-title">进入虚构考生账户</h2>
+      <p>无需输入账号、密码或个人信息。点击下方按钮将在本浏览器创建一个临时演示会话。</p>
+      <div class="demo-identity">
+        <span class="avatar">示</span>
+        <div><strong>示例考生</strong><small>DEMO-001 · 虚构身份</small></div>
+      </div>
+      <button class="primary wide" value="default" data-action="confirm-login">进入演示账户</button>
+      <small class="privacy-copy">关闭浏览器标签页后，会话自动结束；报名记录仅保存在本机浏览器。</small>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
