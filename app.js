@@ -15,6 +15,29 @@ let imageOverrides = JSON.parse(localStorage.getItem(imageStorageKey) || '[]');
 let recoveredCopyCount = 0;
 let selectedImageAnchorKey = '';
 
+async function loadPublishedContent() {
+  try {
+    const response = await fetch('course-demo-content.json', { cache: 'no-store' });
+    if (!response.ok) return;
+    const payload = await response.json();
+    if (!['course-demo-content-v1', 'course-demo-content-v2'].includes(payload.format) || !payload.content || typeof payload.content !== 'object') return;
+
+    const localContent = contentOverrides;
+    const localImages = imageOverrides;
+    contentOverrides = { ...payload.content, ...localContent };
+
+    if (payload.format === 'course-demo-content-v2' && Array.isArray(payload.images)) {
+      const publishedImages = payload.images.filter(item =>
+        item && typeof item.id === 'string' && typeof item.page === 'string' && typeof item.dataUrl === 'string' && item.dataUrl.startsWith('data:image/')
+      );
+      const localImageIds = new Set(localImages.map(item => item.id));
+      imageOverrides = [...publishedImages.filter(item => !localImageIds.has(item.id)), ...localImages];
+    }
+  } catch {
+    // Keep the built-in demo content when the published content file is unavailable.
+  }
+}
+
 const initialEditorPage = location.hash.replace('#/', '');
 if (editorMode && (initialEditorPage === 'account' || initialEditorPage === 'results')) {
   signedIn = true;
@@ -810,4 +833,4 @@ document.addEventListener('click', event => {
 });
 
 window.addEventListener('hashchange', () => render());
-render();
+loadPublishedContent().finally(() => render());
